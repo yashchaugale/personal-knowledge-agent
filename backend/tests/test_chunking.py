@@ -2,6 +2,8 @@ import pytest
 
 from backend.app.services.chunking import split_text_into_chunks
 
+from backend.app.services.chunking import split_pages_into_chunks
+
 
 def test_text_is_split_into_multiple_chunks():
 
@@ -63,4 +65,32 @@ def test_invalid_overlap():
             chunk_size=5,
             overlap=5
         )
-        
+
+def test_page_aware_chunking_preserves_page_numbers():
+
+    pages = [
+        {
+            "page_number": 1,
+            "text": " ".join(f"word{i}" for i in range(6))
+        },
+        {
+            "page_number": 2,
+            "text": " ".join(f"word{i}" for i in range(6, 12))
+        }
+    ]
+
+    chunks = split_pages_into_chunks(
+        pages,
+        chunk_size=5,
+        overlap=2
+    )
+
+    assert len(chunks) == 4
+
+    assert chunks[0]["page_number"] == 1
+    assert chunks[1]["page_number"] == 1
+
+    assert chunks[2]["page_number"] == 2
+    assert chunks[3]["page_number"] == 2
+
+    assert [chunk["chunk_index"] for chunk in chunks] == [0, 1, 2, 3]

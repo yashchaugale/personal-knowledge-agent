@@ -29,3 +29,33 @@ def split_text_into_chunks(
         start += chunk_size - overlap
 
     return chunks
+
+
+def split_pages_into_chunks(
+    pages: list[dict],
+    chunk_size: int = 500,
+    overlap: int = 100
+) -> list[dict]:
+
+    chunks = []
+
+    for page in pages:
+
+        page_number = page["page_number"]
+        page_text = page["text"]
+
+        page_chunks = split_text_into_chunks(
+            page_text,
+            chunk_size=chunk_size,
+            overlap=overlap
+        )
+
+        for chunk in page_chunks:
+
+            chunks.append({
+                "chunk_index": len(chunks),
+                "page_number": page_number,
+                "content": chunk
+            })
+
+    return chunks

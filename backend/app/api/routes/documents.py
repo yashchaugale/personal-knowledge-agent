@@ -1,8 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
-from backend.app.services.document_processor import extract_text_from_pdf
+from backend.app.services.document_processor import extract_pages_from_pdf
 
-from backend.app.services.chunking import split_text_into_chunks
+from backend.app.services.chunking import split_pages_into_chunks
 
 router = APIRouter()
 
@@ -21,10 +21,14 @@ async def upload_document(file: UploadFile = File(...)):
     content = await file.read()
 
     try:
-        extracted_text = extract_text_from_pdf(content)
+        pages = extract_pages_from_pdf(content)
 
-        chunks = split_text_into_chunks(
-            extracted_text,
+        extracted_text = "\n".join(
+            page["text"] for page in pages
+        )
+
+        chunks = split_pages_into_chunks(
+            pages,
             chunk_size=500,
             overlap=100
         )
@@ -41,6 +45,7 @@ async def upload_document(file: UploadFile = File(...)):
         "filename": filename,
         "file_size": len(content),
         "character_count": len(extracted_text),
+        "total_pages": len(pages),
         "total_chunks": len(chunks),
         "chunks": chunks,
         "message": "PDF uploaded, extracted and chunked successfully"

@@ -3,21 +3,32 @@ from io import BytesIO
 from pypdf import PdfReader
 
 
-def extract_text_from_pdf(file_content: bytes) -> str:
-    """
-    Extract text from PDF file content.
-    """
+def extract_pages_from_pdf(file_content: bytes) -> list[dict]:
 
     pdf_stream = BytesIO(file_content)
 
     reader = PdfReader(pdf_stream)
 
-    extracted_text = []
+    extracted_pages = []
 
-    for page in reader.pages:
-        page_text = page.extract_text()
+    for page_number, page in enumerate(reader.pages, start=1):
 
-        if page_text:
-            extracted_text.append(page_text)
+        page_text = page.extract_text() or ""
 
-    return "\n".join(extracted_text)
+        if page_text.strip():
+
+            extracted_pages.append({
+                "page_number": page_number,
+                "text": page_text
+            })
+
+    return extracted_pages
+
+
+def extract_text_from_pdf(file_content: bytes) -> str:
+
+    pages = extract_pages_from_pdf(file_content)
+
+    return "\n".join(
+        page["text"] for page in pages
+    )
