@@ -1,10 +1,12 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
 from backend.app.services.document_processor import extract_pages_from_pdf
-
 from backend.app.services.chunking import split_pages_into_chunks
 
+
 router = APIRouter()
+
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 @router.post("/documents/upload")
@@ -18,7 +20,13 @@ async def upload_document(file: UploadFile = File(...)):
             detail="Only PDF files are supported"
         )
 
-    content = await file.read()
+    content = await file.read(MAX_FILE_SIZE + 1)
+
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="File size exceeds the 10 MB limit"
+        )
 
     try:
         pages = extract_pages_from_pdf(content)
@@ -32,8 +40,6 @@ async def upload_document(file: UploadFile = File(...)):
             chunk_size=500,
             overlap=100
         )
-
-    
 
     except Exception:
         raise HTTPException(
